@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design Features of Language Quiz</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 10px; }
+        p.subtitle { text-align: center; color: #666; font-style: italic; margin-bottom: 30px; }
+        
+        .question-box { margin-bottom: 25px; padding: 20px; border: 1px solid #e1e4e8; border-radius: 8px; background-color: #fafbfc; }
+        .question-box h3 { margin-top: 0; font-size: 1.1em; color: #333; }
+        
+        label { display: block; margin: 10px 0; cursor: pointer; padding: 8px; border-radius: 4px; transition: background 0.2s; }
+        label:hover { background-color: #eef2f5; }
+        input[type="radio"] { margin-right: 12px; transform: scale(1.2); }
+        
+        button { background-color: #007bff; color: white; padding: 14px 28px; border: none; border-radius: 6px; cursor: pointer; font-size: 18px; width: 100%; margin-top: 20px; font-weight: bold; transition: background 0.3s; }
+        button:hover { background-color: #0056b3; }
+        
+        #warning-msg { 
+            color: #721c24; background-color: #f8d7da; border: 2px solid #f5c6cb; 
+            font-weight: bold; text-align: center; display: none; margin-bottom: 20px; padding: 15px; border-radius: 6px; 
+        }
+        .hidden { display: none; }
+        
+        #start-screen { text-align: center; padding: 20px; }
+        #userInfo { width: 80%; padding: 12px; font-size: 16px; border: 2px solid #ddd; border-radius: 6px; margin-bottom: 20px; }
+        
+        .footer { margin-top: 30px; text-align: center; font-size: 0.8em; color: #aaa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Quiz: Design Features of Language</h1>
+    <p class="subtitle">Based on the text by G. Cook (Charles Hockett's features)</p>
+    
+    <div id="warning-msg">
+        ⚠️ CHEATING DETECTED ⚠️<br>
+        You switched tabs or windows. The test has been RESET.
+    </div>
+
+    <div id="start-screen">
+        <p><strong>Instructions:</strong></p>
+        <ul style="text-align: left; display: inline-block;">
+            <li>There are 15 questions.</li>
+            <li>Questions are randomized.</li>
+            <li><strong>DO NOT switch tabs</strong> or minimize the browser. The test will reset immediately.</li>
+        </ul>
+        <br><br>
+        <input type="text" id="userInfo" placeholder="Enter Full Name & Group" required>
+        <br>
+        <button onclick="startTest()">Start Quiz</button>
+    </div>
+
+    <form id="quizForm" class="hidden" action="https://formspree.io/f/mbdagaor" method="POST">
+        
+        <input type="hidden" name="Subject" value="Linguistics Quiz Submission">
+        <input type="hidden" name="Student_Info" id="hiddenName">
+        <input type="hidden" name="Final_Score" id="hiddenScore">
+        <input type="hidden" name="Detailed_Answers" id="hiddenDetails">
+
+        <div id="questions-container"></div>
+
+        <button type="button" onclick="submitQuiz()">Submit Answers</button>
+    </form>
+    
+    <div class="footer">Department of Foreign Languages</div>
+</div>
+
+<script>
+    // --- DATABASE OF QUESTIONS (Based on the PDF) ---
+    const allQuestions = [
+        {
+            text: "Who is the linguist primarily associated with defining the 'design features' of language mentioned in the text?",
+            options: ["Noam Chomsky", "Charles Hockett", "Wilhelm von Humboldt", "Robin Dunbar"],
+            correctIndex: 1
+        },
+        {
+            text: "Which feature describes the fact that language signals (like the word 'rat') refer to entities, ideas, or states of affairs in the real world?",
+            options: ["Displacement", "Semanticity", "Reflexivity", "Discreteness"],
+            correctIndex: 1
+        },
+        {
+            text: "What does 'Arbitrariness' in language mean?",
+            options: ["Words sound like the things they represent.", "There is no logical connection between a sound and its meaning.", "Language is used to deceive.", "Language structures are dependent on biology."],
+            correctIndex: 1
+        },
+        {
+            text: "Which of the following words is an exception to the principle of arbitrariness (i.e., it is onomatopoeic)?",
+            options: ["Mother", "Whisper", "Dog", "Table"],
+            correctIndex: 1
+        },
+        {
+            text: "Which feature allows humans to talk about things that are not present here and now (e.g., last year in Spain)?",
+            options: ["Productivity", "Displacement", "Prevarication", "Dual Structure"],
+            correctIndex: 1
+        },
+        {
+            text: "According to the text, which mode of interaction is considered the 'normal' case for language use?",
+            options: ["Monologue (like lectures)", "Writing", "Turn-taking (Conversation)", "Listening only"],
+            correctIndex: 2
+        },
+        {
+            text: "What does 'Dual Structure' (or duality) refer to?",
+            options: ["Language works for both lying and telling the truth.", "Language has meaningful units (words) made up of meaningless units (phonemes).", "Language exists in speech and writing.", "Language is used by adults and children."],
+            correctIndex: 1
+        },
+        {
+            text: "According to the 'Discreteness' feature, how are sounds like /p/ and /b/ perceived by speakers?",
+            options: ["As a continuous scale of sounds.", "As absolutely distinct categories with no intermediate cases.", "As identical sounds depending on the weather.", "As variable depending on the speaker's mood."],
+            correctIndex: 1
+        },
+        {
+            text: "What is 'Prevarication'?",
+            options: ["The ability to use language to withhold information or tell lies.", "The ability to create new words.", "The ability to speak spontaneously.", "The ability to talk about language itself."],
+            correctIndex: 0
+        },
+        {
+            text: "'Reflexivity' (or metalanguage) is the ability to:",
+            options: ["Learn language reflexively as a baby.", "Use language to talk about language.", "React quickly to questions.", "Repeat what someone else said."],
+            correctIndex: 1
+        },
+        {
+            text: "The sentence 'The President is eating a hamburger' has the same underlying structure as a much longer, complex sentence. This illustrates:",
+            options: ["Structure dependence", "Arbitrariness", "Spontaneous use", "Cultural transmission"],
+            correctIndex: 0
+        },
+        {
+            text: "According to the text, is Writing considered a universal 'design feature' of language?",
+            options: ["Yes, it is the most important feature.", "No, speech precedes writing and not all societies use writing.", "Yes, but only for modern languages.", "It depends on the alphabet."],
+            correctIndex: 1
+        },
+        {
+            text: "What is meant by 'Spontaneous Acquisition'?",
+            options: ["Adults need to force children to learn.", "Children do not need to be coerced or encouraged to acquire language.", "Language is learned only in schools.", "We only speak when it is practical to do so."],
+            correctIndex: 1
+        },
+        {
+            text: "Languages often repeat information (e.g., 'I am' indicates the person twice). What is this feature called?",
+            options: ["Efficiency", "Redundancy", "Prevarication", "Duality"],
+            correctIndex: 1
+        },
+        {
+            text: "Which feature allows us to create sentences that have never been said before (infinite use of finite means)?",
+            options: ["Productivity", "Arbitrariness", "Discreteness", "Tradition"],
+            correctIndex: 0
+        }
+    ];
+
+    // --- LOGIC ---
+    let testActive = false;
+
+    // Shuffle function (Fisher-Yates)
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function startTest() {
+        const nameInput = document.getElementById('userInfo');
+        if(nameInput.value.trim() === "") {
+            alert("Please enter your name to proceed.");
+            return;
+        }
+
+        // 1. Hide start screen, show form
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quizForm').classList.remove('hidden');
+
+        // 2. Randomize questions
+        const questionsCopy = JSON.parse(JSON.stringify(allQuestions)); // Deep copy
+        shuffleArray(questionsCopy);
+
+        // 3. Render questions to HTML
+        const container = document.getElementById('questions-container');
+        container.innerHTML = ""; // Clear previous
+
+        questionsCopy.forEach((q, index) => {
+            // Create question box
+            const qBox = document.createElement('div');
+            qBox.className = 'question-box';
+            
+            // Question Title
+            const title = document.createElement('h3');
+            title.textContent = `${index + 1}. ${q.text}`;
+            qBox.appendChild(title);
+
+            // Options
+            q.options.forEach((opt, optIndex) => {
+                const label = document.createElement('label');
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = `q_${index}`; // distinct name for each question group
+                
+                // Store if this is the correct answer in the value (1 or 0)
+                // We need to check against the original correctIndex.
+                // Since q.options might be shuffled in a more complex app, 
+                // here options are static per question, so we check index directly.
+                const isCorrect = (optIndex === q.correctIndex) ? 1 : 0;
+                radio.value = isCorrect;
+                
+                label.appendChild(radio);
+                label.appendChild(document.createTextNode(opt));
+                qBox.appendChild(label);
+            });
+
+            container.appendChild(qBox);
+        });
+
+        testActive = true;
+    }
+
+    // ANTI-CHEAT
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden && testActive) {
+            resetQuiz();
+        }
+    });
+
+    window.onblur = function() {
+        if (testActive) {
+            resetQuiz();
+        }
+    };
+
+    function resetQuiz() {
+        testActive = false;
+        document.getElementById('quizForm').reset();
+        document.getElementById('quizForm').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+        document.getElementById('warning-msg').style.display = "block";
+        alert("CHEATING DETECTED: Test reset.");
+    }
+
+    function submitQuiz() {
+        testActive = false; // Stop monitoring
+        
+        let score = 0;
+        const total = allQuestions.length;
+        const form = document.getElementById('quizForm');
+        const formData = new FormData(form);
+        
+        // Calculate Score
+        // Since we dynamically generated names like q_0, q_1... we iterate 
+        for (let i = 0; i < total; i++) {
+            const val = formData.get(`q_${i}`);
+            if (val && parseInt(val) === 1) {
+                score++;
+            }
+        }
+
+        // Prepare Data for Email
+        const name = document.getElementById('userInfo').value;
+        document.getElementById('hiddenName').value = name;
+        document.getElementById('hiddenScore').value = `${score} / ${total}`;
+        
+        // Optional: Send detailed breakdown (simplified here)
+        document.getElementById('hiddenDetails').value = `Student answered ${score} correctly out of ${total}.`;
+
+        alert(`Test Submitted!\nStudent: ${name}\nScore: ${score}/${total}`);
+        
+        form.submit();
+    }
+</script>
+
+</body>
+</html>
